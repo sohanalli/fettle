@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+  "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- fettle dashboard (production build): starts at login, restarts if it dies.
+     Run `npm run build` in frontend/ first; re-run it after pulling changes.
+     Edit the absolute paths to your checkout, then:
+       cp ops/com.fettle.frontend.plist ~/Library/LaunchAgents/
+       launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.fettle.frontend.plist -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.fettle.frontend</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/opt/homebrew/opt/node@18/bin/npm</string>
+    <string>run</string>
+    <string>start</string>
+    <string>--prefix</string><string>/Users/sohanalli/fettle/frontend</string>
+    <string>--</string>
+    <string>-p</string><string>3400</string>
+    <string>-H</string><string>::</string>
+  </array>
+  <key>WorkingDirectory</key><string>/Users/sohanalli/fettle/frontend</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>/opt/homebrew/opt/node@18/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+  </dict>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>StandardOutPath</key><string>/tmp/fettle-frontend.log</string>
+  <key>StandardErrorPath</key><string>/tmp/fettle-frontend.log</string>
+</dict>
+</plist>

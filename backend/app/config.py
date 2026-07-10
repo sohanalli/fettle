@@ -43,6 +43,9 @@ class Settings(BaseSettings):
 
     # Allow the Next.js dev server to call the API.
     cors_origins: list[str] = ["http://localhost:3000"]
+    # Optional regex for additional allowed origins — useful when the dashboard is
+    # reached under several hostnames (LAN IP, <mac>.local, a Tailscale name).
+    cors_origin_regex: str | None = None
 
     # Where health data comes from: 'google' pulls via the Health API sync engine;
     # 'apple-health' is push-based (POST /api/ingest/apple-health from the phone) since

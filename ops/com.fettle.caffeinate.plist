@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+  "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Keeps the Mac awake (while on AC power) so the fettle server stays reachable
+     for phone pushes and remote dashboard access. `caffeinate -s` holds a system
+     sleep assertion only while plugged in — on battery, normal sleep resumes.
+       cp ops/com.fettle.caffeinate.plist ~/Library/LaunchAgents/
+       launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.fettle.caffeinate.plist -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.fettle.caffeinate</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/caffeinate</string>
+    <string>-s</string>
+  </array>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+</dict>
+</plist>

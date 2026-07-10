@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+  "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- fettle API server: starts at login, restarts if it dies.
+     Edit the absolute paths to your checkout, then:
+       cp ops/com.fettle.backend.plist ~/Library/LaunchAgents/
+       launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.fettle.backend.plist -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.fettle.backend</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/Users/sohanalli/fettle/backend/.venv/bin/uvicorn</string>
+    <string>app.main:app</string>
+    <string>--app-dir</string><string>/Users/sohanalli/fettle/backend</string>
+    <string>--host</string><string>::</string>
+    <string>--port</string><string>8400</string>
+  </array>
+  <!-- Repo root: the coach shells out to opencode, which reads opencode.json +
+       .opencode/agent/ from the working directory. -->
+  <key>WorkingDirectory</key><string>/Users/sohanalli/fettle</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <!-- launchd's default PATH misses Homebrew — the coach needs opencode. -->
+    <key>PATH</key>
+    <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+  </dict>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>StandardOutPath</key><string>/tmp/fettle-backend.log</string>
+  <key>StandardErrorPath</key><string>/tmp/fettle-backend.log</string>
+</dict>
+</plist>
