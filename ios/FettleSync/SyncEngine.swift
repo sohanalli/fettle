@@ -7,7 +7,9 @@ import SwiftUI
 /// the backend's upserts are idempotent, so overlapping windows are harmless.
 @MainActor
 final class SyncEngine: ObservableObject {
-    @AppStorage("backendURL") var backendURL = "http://sonus-mb-pro.local:8400"
+    // Tailscale-served HTTPS: works from any network (the phone needs Tailscale
+    // active). For a LAN-only setup use http://<mac-name>.local:8400 instead.
+    @AppStorage("backendURL") var backendURL = "https://sonus-mb-pro.tail2f41c7.ts.net:8443"
     @AppStorage("apiKey") var apiKey = ""
     @AppStorage("autoSync") var autoSync = false {
         didSet { autoSync ? startObservers() : stopObservers() }
