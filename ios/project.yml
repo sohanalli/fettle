@@ -1,0 +1,38 @@
+# XcodeGen spec — run `xcodegen generate` in this directory to (re)create
+# FettleSync.xcodeproj. The project file itself stays out of git.
+name: FettleSync
+options:
+  bundleIdPrefix: com.sohanalli
+  deploymentTarget:
+    iOS: "17.0"
+targets:
+  FettleSync:
+    type: application
+    platform: iOS
+    sources: [FettleSync]
+    entitlements:
+      path: FettleSync/FettleSync.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.background-delivery: true
+    info:
+      path: FettleSync/Info.plist
+      properties:
+        CFBundleDisplayName: FettleSync
+        NSHealthShareUsageDescription: >-
+          FettleSync reads your Apple Watch health data (sleep, heart, activity,
+          workouts) to sync it to your personal fettle dashboard on your Mac.
+          Data goes only to the server address you configure.
+        NSLocalNetworkUsageDescription: >-
+          FettleSync sends your health data to the fettle backend running on your
+          own Mac over your local network.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.sohanalli.fettlesync
+        SWIFT_VERSION: "5.9"
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Automatic
