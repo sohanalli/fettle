@@ -1,12 +1,8 @@
 // Tiny client for the fettle FastAPI backend.
-// Default: talk to the backend on whatever host served the dashboard, so the same
-// build works from the Mac (localhost) and from a phone on the LAN (<mac-name>.local).
-// NEXT_PUBLIC_API_BASE still overrides for non-standard setups.
-const BASE =
-  process.env.NEXT_PUBLIC_API_BASE ??
-  (typeof window !== "undefined"
-    ? `http://${window.location.hostname}:8400`
-    : "http://localhost:8400");
+// Default: same-origin relative URLs — next.config.ts proxies /api and /auth to the
+// backend, so the dashboard works from any hostname (localhost, LAN, Tailscale)
+// without CORS. NEXT_PUBLIC_API_BASE overrides for split deployments.
+const BASE = process.env.NEXT_PUBLIC_API_BASE ?? "";
 
 export type DataTypeInfo = {
   name: string;

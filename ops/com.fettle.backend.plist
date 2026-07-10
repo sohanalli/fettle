@@ -13,7 +13,11 @@
     <string>/Users/sohanalli/fettle/backend/.venv/bin/uvicorn</string>
     <string>app.main:app</string>
     <string>--app-dir</string><string>/Users/sohanalli/fettle/backend</string>
-    <string>--host</string><string>::</string>
+    <!-- IPv4: reachable over the LAN and Tailscale (100.x). The old `--host ::`
+         bound IPv6-only on macOS, which refused Tailscale's IPv4 connections.
+         Browsers reach the API same-origin through the dashboard's proxy, so the
+         Safari localhost/::1 quirk no longer applies. -->
+    <string>--host</string><string>0.0.0.0</string>
     <string>--port</string><string>8400</string>
   </array>
   <!-- Repo root: the coach shells out to opencode, which reads opencode.json +
