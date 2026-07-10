@@ -1,5 +1,12 @@
 // Tiny client for the fettle FastAPI backend.
-const BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8000";
+// Default: talk to the backend on whatever host served the dashboard, so the same
+// build works from the Mac (localhost) and from a phone on the LAN (<mac-name>.local).
+// NEXT_PUBLIC_API_BASE still overrides for non-standard setups.
+const BASE =
+  process.env.NEXT_PUBLIC_API_BASE ??
+  (typeof window !== "undefined"
+    ? `http://${window.location.hostname}:8400`
+    : "http://localhost:8400");
 
 export type DataTypeInfo = {
   name: string;
