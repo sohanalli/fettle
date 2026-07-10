@@ -13,6 +13,11 @@ never leaving it except to talk to Google.
 > runs in *Testing* mode with yourself as the only test user, so there is no
 > third-party security review and no server component.
 
+**Apple Watch instead of a Fitbit?** fettle also ingests **Apple Health / HealthKit**
+data (pushed from the phone — HealthKit has no cloud API). Same metrics, same
+dashboard, same coach; skip the Google Cloud setup entirely. See
+[docs/apple-health.md](docs/apple-health.md).
+
 ## Screenshots
 
 All screenshots show the app running against real synced data.

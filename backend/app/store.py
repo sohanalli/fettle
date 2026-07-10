@@ -246,13 +246,21 @@ def upsert_daily(
     return len(rows)
 
 
-def upsert_daily_values(data_type: str, unit: str, day_values: dict[str, float]) -> int:
+def upsert_daily_values(
+    data_type: str,
+    unit: str,
+    day_values: dict[str, float | None],
+    raws: dict[str, dict] | None = None,
+) -> int:
     """Store pre-computed per-day values (used by the sleep/exercise session processors).
 
     `day_values` maps ISO date -> value. The raw column keeps the computed number so the
-    in-place recompute path can skip these (they have no API raw to re-parse)."""
+    in-place recompute path can skip these (they have no API raw to re-parse). `raws`
+    optionally adds per-day extras to the raw JSON (e.g. the absolute wrist-temperature
+    reading behind a stored deviation)."""
     rows = [
-        (data_type, day, value, unit, json.dumps({"derived": True, "value": value}))
+        (data_type, day, value, unit,
+         json.dumps({"derived": True, "value": value, **(raws or {}).get(day, {})}))
         for day, value in day_values.items()
     ]
     if not rows:

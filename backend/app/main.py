@@ -10,8 +10,8 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import BaseModel
 
 from . import (
-    auth, benchmarks, briefing, chat, coach, config, goals, insights, readiness,
-    sleep_analysis, store, sync, workouts,
+    apple_health, auth, benchmarks, briefing, chat, coach, config, goals, insights,
+    readiness, sleep_analysis, store, sync, workouts,
 )
 from .config import REGISTRY, REGISTRY_BY_NAME, settings
 
@@ -34,16 +34,20 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(chat.router)  # AI coach: /api/chat*
+app.include_router(apple_health.router)  # HealthKit push ingest: /api/ingest/apple-health
 
 
 @app.get("/api/health")
 def health() -> dict:
+    apple = settings.data_source == "apple-health"
     return {
         "status": "ok",
-        "authenticated": auth.has_valid_token(),
+        "source": settings.data_source,
+        # Apple mode is push-based — there is no OAuth token to expire.
+        "authenticated": True if apple else auth.has_valid_token(),
         # Days until the Testing-mode refresh token dies (None until the next auth
         # records its consent timestamp).
-        "token_days_left": auth.token_days_left(),
+        "token_days_left": None if apple else auth.token_days_left(),
     }
 
 
@@ -90,6 +94,10 @@ def auth_callback(request: Request) -> HTMLResponse:
 
 @app.post("/api/sync")
 def trigger_sync(types: list[str] | None = Query(default=None)) -> dict:
+    if settings.data_source == "apple-health":
+        # Nothing to pull — the phone pushes. Just refresh the derived metrics so the
+        # dashboard's sync button still does something sensible.
+        return apple_health.refresh_derived()
     try:
         selected = sync.resolve_types(types)
         report = sync.run_sync(selected)

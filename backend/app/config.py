@@ -44,6 +44,15 @@ class Settings(BaseSettings):
     # Allow the Next.js dev server to call the API.
     cors_origins: list[str] = ["http://localhost:3000"]
 
+    # Where health data comes from: 'google' pulls via the Health API sync engine;
+    # 'apple-health' is push-based (POST /api/ingest/apple-health from the phone) since
+    # HealthKit has no cloud API. Both write the same canonical types, so this only
+    # changes what /api/sync and /api/health do — mixed DBs are fine.
+    data_source: str = "google"
+    # Optional shared secret for the ingest endpoint (X-Api-Key header). Unset = open,
+    # which is acceptable on a trusted LAN but set it if the port is reachable wider.
+    ingest_token: str | None = None
+
 
 settings = Settings()
 
