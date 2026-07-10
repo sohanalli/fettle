@@ -18,7 +18,7 @@ import math
 from datetime import date
 from typing import Any
 
-from . import goals, readiness, store
+from . import goals, readiness, sleep_analysis, store
 
 # Tone drives the card colour on the dashboard.
 #   push    (lime)  — capacity to do more
@@ -62,7 +62,8 @@ def recommend(limit: int = 3) -> dict[str, Any]:
 
     sleep = _series("sleep-duration", cache)
     last7 = [v for _, v in sleep[-7:]]
-    debt = (sum(max(0.0, 8 - v) for v in last7) - sum(max(0.0, v - 8) for v in last7)) if len(sleep) >= 5 else 0.0
+    need = sleep_analysis.resolve_need(sleep)["hours"]
+    debt = sleep_analysis.net_debt(last7, need) if len(sleep) >= 5 else 0.0
     sd = _std([v for _, v in sleep[-14:]]) if len(sleep) >= 10 else 0.0
 
     load = _series("cardio-load", cache)
@@ -109,7 +110,7 @@ def recommend(limit: int = 3) -> dict[str, Any]:
         recs.append({
             "id": "sleep-debt", "category": "Sleep", "tone": "improve", "metric": "sleep-duration",
             "title": "Make sleep the priority tonight",
-            "detail": f"You're about {debt:.1f}h short of 8h across the last week. Catching "
+            "detail": f"You're about {debt:.1f}h short of your {need:g}h need across the last week. Catching "
                       f"up pays back across recovery, mood, and tomorrow's readiness more "
                       f"than any single workout.",
             "priority": 80,

@@ -250,7 +250,7 @@ export function SleepView({ data }: { data: SleepDetail | null }) {
 
       {/* debt · regularity · trend */}
       <div className="sleep-cards">
-        <ToneCard eyebrow="Sleep debt" big={`${fmt(Math.abs(data.debt.hours))}h`}
+        <ToneCard eyebrow={`Sleep debt · vs ${data.debt.need}h need`} big={`${fmt(Math.abs(data.debt.hours))}h`}
           title={data.debt.hours > 0 ? `behind over ${data.debt.nights} nights` : `banked over ${data.debt.nights} nights`}
           detail={data.debt.message} tone={data.debt.tone} />
         <ToneCard eyebrow="Consistency" big={`±${fmt(data.regularity.std)}h`}
@@ -264,6 +264,7 @@ export function SleepView({ data }: { data: SleepDetail | null }) {
               ? "Your nights have been getting shorter lately — worth protecting your wind-down."
               : "Your nightly sleep has held steady."} tone={data.trend.tone} />
       </div>
+      {data.need && <p className="stage-target-note" style={{ marginTop: 10 }}>{data.need.message}</p>}
 
       {/* rolling averages */}
       <div className="eyebrow" style={{ margin: "26px 0 12px" }}>Rolling averages</div>

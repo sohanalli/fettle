@@ -136,6 +136,11 @@ export type SleepNight = {
 };
 export type SleepDetail = {
   as_of: string; need_hours: number;
+  need: {
+    hours: number; source: "estimated" | "configured" | "default";
+    window_nights: number; habit: number | null; free_median: number | null;
+    raw: number | null; message: string;
+  };
   last_night: {
     day: string; duration: number | null; efficiency: number | null; score: number | null;
     stages: Record<string, number | null>; stage_pct: Record<string, number>;

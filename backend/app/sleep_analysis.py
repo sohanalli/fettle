@@ -8,7 +8,10 @@ strongest and most-overlooked levers), and where the trend is heading.
 Everything is computed on request from the stored daily series — stateless, like readiness.
 
 Evidence bases:
-  - Sleep need: National Sleep Foundation, 7–9 h for adults 18–25 (target anchored at 8 h).
+  - Sleep need: personalised from your own history when there's enough of it (see
+    estimate_need — the Bevel/Rise definition: what you sleep when nothing constrains
+    the night), anchored to the National Sleep Foundation adult band of 7–9 h
+    (population midpoint 8 h).
   - Stage proportions of total sleep: Deep (N3) ~13–23 %, REM ~20–25 %, Light (N1+N2) ~50–60 %
     (StatPearls adult norms; stage needs shift with age).
   - Sleep debt: rolling 14-night deficit vs need (Van Dongen 2003), with asymmetric recovery —
@@ -23,8 +26,17 @@ import math
 from datetime import date
 
 from . import store
+from .config import settings
 
+# Population anchor (NSF adult midpoint) — the fallback until there's enough personal
+# history to estimate a real need, and the value estimates are shrunk toward.
 NEED_HOURS = 8.0
+
+# Estimation guard-rails.
+_NEED_MIN, _NEED_MAX = 6.5, 9.5      # plausible adult band, with a little slack each side
+_MIN_NIGHTS = 28                     # history required before we trust an estimate at all
+_MIN_FREE = 6                        # weekend mornings required to read the rebound signal
+_FULL_CONFIDENCE_NIGHTS = 60         # window size at which the estimate gets full weight
 
 STAGE_TARGETS = {
     # pct-of-total-sleep bands, and whether the metric is "more is better" up to the band.
@@ -73,6 +85,96 @@ def _linfit_change(ys: list[float]) -> float:
 
 def _round(v: float | None, n: int = 1) -> float | None:
     return round(v, n) if v is not None else None
+
+
+def _median(xs: list[float]) -> float:
+    s = sorted(xs)
+    n = len(s)
+    return s[n // 2] if n % 2 else (s[n // 2 - 1] + s[n // 2]) / 2
+
+
+# --- personal sleep need ------------------------------------------------------
+
+def _weekday(d: str | date) -> int:
+    return (date.fromisoformat(d) if isinstance(d, str) else d).weekday()
+
+
+def estimate_need(dur: list[tuple[str | date, float]]) -> dict:
+    """Estimate personal sleep need from the sleep history itself.
+
+    The definition (same one Bevel and Rise use): your need is what you sleep when
+    nothing constrains the night — no alarm cutting it short, no accumulated debt
+    inflating it with catch-up. We can't see alarms in the data, so we read the two
+    signals the history does carry:
+
+      habit — the median night across the window: your equilibrium under whatever
+              constraints your week applies.
+      free  — the median night ending on a weekend morning (each night's `day` is
+              its wake day, so Sat/Sun are the best proxy for alarm-free sleep).
+
+    If free ≈ habit, your unconstrained nights are no longer than your usual ones —
+    even given the chance, you don't sleep more, so habit *is* the need. If free runs
+    longer (weekend rebound), habit under-serves the need: free nights overshoot it
+    (they carry debt repayment) while weekday habit undershoots it, so the estimate
+    is the midpoint of the two. Irregular schedules (shift work) blur the weekend
+    proxy, in which case rebound washes toward zero and this degrades gracefully to
+    the habitual median. The result is shrunk toward the 8 h population anchor while
+    history is thin, and clamped to a plausible adult band.
+    """
+    vals = [(d, v) for d, v in dur if 3.0 <= v <= 14.0][-90:]
+    window = len(vals)
+    if window < _MIN_NIGHTS:
+        return {
+            "hours": NEED_HOURS, "source": "default", "window_nights": window,
+            "habit": None, "free_median": None, "raw": None,
+            "message": (f"Using the adult-standard {NEED_HOURS:g}h — after ~4 weeks of "
+                        "recorded nights this switches to a need estimated from your own data."),
+        }
+
+    habit = _median([v for _, v in vals])
+    free = [v for d, v in vals if _weekday(d) >= 5]
+    free_med = _median(free) if len(free) >= _MIN_FREE else None
+    rebound = (free_med - habit) if free_med is not None else 0.0
+
+    if rebound > 0.25:
+        # Weekend rebound: catch-up proves the weekday habit runs short of need.
+        raw = habit + rebound / 2
+        basis = (f"you average {habit:.1f}h, but on free weekend mornings you sleep "
+                 f"{free_med:.1f}h — that catch-up pattern puts your need")
+    elif free_med is not None:
+        raw = habit
+        basis = (f"your typical {habit:.1f}h holds even on free weekend mornings — "
+                 "no catch-up pattern, so your need sits")
+    else:
+        raw = habit
+        basis = f"too few weekend nights to read a catch-up pattern, so your typical {habit:.1f}h sets your need"
+
+    weight = min(1.0, window / _FULL_CONFIDENCE_NIGHTS)
+    blended = weight * raw + (1 - weight) * NEED_HOURS
+    hours = round(max(_NEED_MIN, min(_NEED_MAX, blended)) * 4) / 4
+    return {
+        "hours": hours, "source": "estimated", "window_nights": window,
+        "habit": round(habit, 2), "free_median": _round(free_med, 2), "raw": round(raw, 2),
+        "message": f"Estimated from your last {window} nights: {basis} at {hours:g}h.",
+    }
+
+
+def resolve_need(dur: list[tuple[str | date, float]]) -> dict:
+    """The need to score against: the configured override if set, else the estimate."""
+    if settings.sleep_need_hours:
+        h = float(settings.sleep_need_hours)
+        return {"hours": h, "source": "configured", "window_nights": 0,
+                "habit": None, "free_median": None, "raw": None,
+                "message": f"Using your configured need of {h:g}h (sleep_need_hours in backend/.env)."}
+    return estimate_need(dur)
+
+
+def net_debt(vals: list[float], need: float, surplus_credit: float = 0.5) -> float:
+    """Cumulative shortfall vs need. Recovery is asymmetric (Van Dongen 2003) — a long
+    night only partly repays accumulated debt — so surplus earns fractional credit."""
+    deficit = sum(max(0.0, need - v) for v in vals)
+    surplus = sum(max(0.0, v - need) for v in vals)
+    return deficit - surplus_credit * surplus
 
 
 # --- the analysis -------------------------------------------------------------
@@ -162,12 +264,10 @@ def detail() -> dict | None:
         })
 
     # --- sleep debt vs need (rolling 14 nights; Van Dongen 2003) ---
-    # Recovery is asymmetric — one long night doesn't erase accumulated debt — so banked
-    # surplus earns only half credit against the deficit.
+    need = resolve_need(dur)
+    need_h = need["hours"]
     last14 = dvals[-14:]
-    deficit = sum(max(0.0, NEED_HOURS - v) for v in last14)
-    surplus = sum(max(0.0, v - NEED_HOURS) for v in last14)
-    net = round(deficit - 0.5 * surplus, 1)
+    net = round(net_debt(last14, need_h), 1)
     n14 = len(last14)
     if net >= 5:
         debt_tone, debt_msg = "watch", (
@@ -179,12 +279,12 @@ def detail() -> dict | None:
             "couple of fuller nights.")
     elif net <= 0:
         debt_tone, debt_msg = "good", (
-            f"No sleep debt — you're at or above your {NEED_HOURS:.0f}h need across {n14} nights.")
+            f"No sleep debt — you're at or above your {need_h:g}h need across {n14} nights.")
     else:
         debt_tone, debt_msg = "good", (
             f"Only {net:.1f}h behind over {n14} nights — essentially on top of your need.")
     debt_info = {"hours": net, "nights": n14, "tone": debt_tone,
-                 "need": NEED_HOURS, "message": debt_msg}
+                 "need": need_h, "message": debt_msg}
 
     # --- regularity (spread of nightly duration) ---
     reg_window = dvals[-14:]
@@ -225,7 +325,8 @@ def detail() -> dict | None:
 
     return {
         "as_of": last_day,
-        "need_hours": NEED_HOURS,
+        "need_hours": need_h,
+        "need": need,
         "last_night": last_night,
         "averages": averages,
         "stage_targets": stage_report,

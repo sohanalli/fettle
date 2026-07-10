@@ -44,6 +44,10 @@ class Settings(BaseSettings):
     # Allow the Next.js dev server to call the API.
     cors_origins: list[str] = ["http://localhost:3000"]
 
+    # Personal sleep need in hours. Leave unset to let the app estimate it from your own
+    # history (see sleep_analysis.estimate_need); set it only to pin a known value.
+    sleep_need_hours: float | None = None
+
 
 settings = Settings()
 

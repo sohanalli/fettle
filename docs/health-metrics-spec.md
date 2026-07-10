@@ -128,8 +128,20 @@ mortality — regularity beat duration** ([Windred 2024](https://academic.oup.co
 Cheap proxies without per-minute hypnograms: SD of midsleep time, or social jetlag (target <1 h).
 *(fettle uses nightly-duration spread as its available proxy.)*
 
-**Sleep debt:** `Σ max(0, need − actual)` over a **rolling 14 days** ([Van Dongen 2003](https://www.med.upenn.edu/uep/assets/user-content/documents/Van_Dongen_Dinges_Sleep_26_3_2003.pdf)).
-**Recovery is asymmetric — one long night doesn't clear it.**
+**Sleep debt:** `Σ max(0, need − actual) − 0.5 · Σ max(0, actual − need)` over a **rolling 14 days**
+([Van Dongen 2003](https://www.med.upenn.edu/uep/assets/user-content/documents/Van_Dongen_Dinges_Sleep_26_3_2003.pdf)).
+**Recovery is asymmetric — one long night doesn't clear it** (hence surplus earns only half credit).
+
+**Sleep need (personalised):** need is *what you sleep when nothing constrains the night* — the
+Bevel/Rise definition. With ≥28 recorded nights, fettle compares your **habit** (median night over
+the last ≤90) with your **free nights** (median of weekend-morning nights, the proxy for alarm-free
+sleep). Free ≈ habit ⇒ you don't sleep more even given the chance, so habit *is* the need. Free >
+habit (weekend rebound) ⇒ the habit under-serves need: free nights overshoot it (debt repayment),
+habit undershoots, so need = midpoint. The estimate is shrunk toward the 8 h population anchor while
+history is thin (<60 nights), clamped to 6.5–9.5 h, and used everywhere debt is scored. Irregular
+schedules (shift work) blur the weekend proxy and degrade gracefully to the habitual median.
+Override with `sleep_need_hours` in `backend/.env`; below 28 nights the default is the NSF adult
+midpoint of 8 h.
 
 **Buildable Sleep Score (0–100):** Duration vs need 0.35 · Efficiency 0.20 · Restorative (deep+REM) 0.20
 · Latency 0.10 · Regularity 0.15.

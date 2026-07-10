@@ -14,7 +14,7 @@ Seven detectors, each a pure function over the daily series:
   streak       — consecutive recent days clearing a goal (sleep, readiness, steps…).
   load         — acute:chronic workload ratio (ACWR) from cardio-load: the sports-science
                  balance of recent vs habitual training, with the injury-risk zones.
-  sleep_debt   — cumulative shortfall against an 8h target over the last week.
+  sleep_debt   — cumulative shortfall against your personal need over the last week.
   correlation  — how strongly one metric tracks next-day readiness (Pearson r).
 
 Every insight is a dict {id, kind, sentiment, title, detail, metric?, priority}; the
@@ -27,7 +27,7 @@ import math
 from datetime import date, timedelta
 from typing import Any, Callable
 
-from . import store
+from . import sleep_analysis, store
 
 # Direction that counts as an improvement, per metric. "down" means lower-is-better.
 GOOD_DIR: dict[str, str] = {
@@ -334,19 +334,21 @@ def _load_balance(cache: dict[str, list[dict]]) -> list[dict[str, Any]]:
 
 
 def _sleep_debt(cache: dict[str, list[dict]]) -> list[dict[str, Any]]:
-    """Cumulative shortfall vs an 8h target over the last 7 nights."""
+    """Cumulative shortfall vs personal need over the last 7 nights (same rule as the
+    sleep deep-dive — sleep_analysis.net_debt — so the two never disagree)."""
     s = _series("sleep-duration", cache)
     if len(s) < 5:
         return []
+    need = sleep_analysis.resolve_need(s)["hours"]
     last7 = [v for _, v in s[-7:]]
-    debt = sum(max(0.0, 8.0 - v) for v in last7)
-    surplus = sum(max(0.0, v - 8.0) for v in last7)
-    net = debt - surplus
+    debt = sum(max(0.0, need - v) for v in last7)
+    surplus = sum(max(0.0, v - need) for v in last7)
+    net = sleep_analysis.net_debt(last7, need)
     if net >= 3:
         return [{
             "id": "sleep-debt", "kind": "sleep_debt", "sentiment": "watch",
             "metric": "sleep-duration", "title": f"{net:.1f}h sleep debt",
-            "detail": f"You're {net:.1f}h short of 8h/night across the last "
+            "detail": f"You're {net:.1f}h short of your {need:g}h need across the last "
                       f"{len(last7)} nights. An early night would help.",
             "priority": 44 + net * 2,
         }]
@@ -354,7 +356,8 @@ def _sleep_debt(cache: dict[str, list[dict]]) -> list[dict[str, Any]]:
         return [{
             "id": "sleep-debt", "kind": "sleep_debt", "sentiment": "good",
             "metric": "sleep-duration", "title": "Well rested",
-            "detail": f"You've banked {surplus:.1f}h above 8h/night this week — no sleep debt.",
+            "detail": f"You've banked {surplus:.1f}h above your {need:g}h need this week — "
+                      "no sleep debt.",
             "priority": 38,
         }]
     return []
