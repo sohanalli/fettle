@@ -251,7 +251,8 @@ def _run_analyst(evidence_json: str, model: str, nudge: str = "") -> str:
            "-m", model, "--", message]
     try:
         proc = subprocess.run(cmd, cwd=str(REPO_ROOT), capture_output=True,
-                              text=True, timeout=_TIMEOUT)
+                              text=True, timeout=_TIMEOUT,
+                              stdin=subprocess.DEVNULL)  # opencode waits for EOF on an open stdin
     except subprocess.TimeoutExpired:
         raise BriefingError("analyst run timed out")
     if proc.returncode != 0:

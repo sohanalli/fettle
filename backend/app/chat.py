@@ -121,7 +121,7 @@ def _available_ids() -> list[str]:
     try:
         proc = subprocess.run(
             [_opencode_bin(), "models"], capture_output=True, text=True,
-            timeout=30, cwd=str(REPO_ROOT),
+            timeout=30, cwd=str(REPO_ROOT), stdin=subprocess.DEVNULL,
         )
         ids = [ln.strip() for ln in proc.stdout.splitlines()
                if ln.strip().startswith("opencode/")]
@@ -289,8 +289,12 @@ async def _turn(
         cmd += ["--", message]
 
         try:
+            # stdin must be closed explicitly: `opencode run` waits for EOF on an
+            # inherited pipe (it accepts piped input) before starting the turn, and a
+            # server's stdin (launchd, dev harnesses) can stay open forever.
             proc = await asyncio.create_subprocess_exec(
                 *cmd,
+                stdin=asyncio.subprocess.DEVNULL,
                 stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
                 cwd=str(REPO_ROOT),
             )
