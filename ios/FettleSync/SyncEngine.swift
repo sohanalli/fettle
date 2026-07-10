@@ -25,6 +25,7 @@ final class SyncEngine: ObservableObject {
     var lastSyncText: String {
         guard lastSyncAt > 0 else { return "never" }
         let f = RelativeDateTimeFormatter()
+        f.dateTimeStyle = .named  // "now" instead of "in 0 seconds"
         return f.localizedString(for: Date(timeIntervalSince1970: lastSyncAt),
                                  relativeTo: Date())
     }
